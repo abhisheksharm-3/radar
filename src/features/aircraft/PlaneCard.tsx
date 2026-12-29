@@ -1,5 +1,4 @@
-/** The closest plane in the air and where it is going: what you would hear overhead. */
-
+/** One plane as a card: the nearest one in the air, or the one picked from a list. */
 import { compassPoint, formatNumber } from "../../lib/format.ts";
 import type { Point } from "../../lib/geo.ts";
 import { useFeed } from "./FeedContext.tsx";
@@ -7,14 +6,24 @@ import { isAirborne, sortByDistance } from "./nearbyPlanes.ts";
 import { climbArrow, formatAltitude, planeName } from "./plane.ts";
 import { RouteLine } from "./RouteLine.tsx";
 
-export function NearestPlane({ from }: { from: Point }) {
+interface PlaneCardProps {
+  from: Point;
+  /** Shows the nearest flying plane when this is missing or has left the feed. */
+  hex?: string | undefined;
+}
+
+export function PlaneCard({ from, hex }: PlaneCardProps) {
   const { snapshot } = useFeed();
-  const airborne = (snapshot?.aircraft ?? []).filter(isAirborne);
-  const nearest = sortByDistance(airborne, from)[0];
-  if (!nearest) return null;
-  const { plane, distance, direction } = nearest;
+  const nearby = sortByDistance(snapshot?.aircraft ?? [], from);
+  const picked = nearby.find(({ plane }) => plane.hex === hex);
+  const shown = picked ?? nearby.find(({ plane }) => isAirborne(plane));
+  if (!shown) return null;
+  const { plane, distance, direction } = shown;
   return (
-    <section aria-label="Nearest plane" className="border border-edge bg-panel">
+    <section
+      aria-label={picked ? "Picked plane" : "Nearest plane"}
+      className="shrink-0 border border-edge bg-panel"
+    >
       <div className="flex items-baseline justify-between gap-4 border-b px-4 py-3">
         <h2 className="truncate font-display text-title text-phosphor">{planeName(plane)}</h2>
         <p className="shrink-0 text-sm text-dim tabular-nums">

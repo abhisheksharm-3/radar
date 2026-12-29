@@ -36,7 +36,7 @@ export function PlacePicker() {
     <div className="flex gap-2">
       <select
         aria-label="Place to watch"
-        className="control min-w-0"
+        className="control picker min-w-0"
         value={current?.name ?? ""}
         onChange={(event) => jump(event.target.value)}
       >

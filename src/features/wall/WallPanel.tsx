@@ -1,11 +1,12 @@
 /** The panel of the hands-off display for a spare screen: clock, weather, nearest plane and local traffic. */
+import type { Aircraft } from "../../../shared/aircraft.ts";
 import { formatAge, formatNumber, formatPoint, utcTime } from "../../lib/format.ts";
 import { useNow } from "../../lib/hooks.ts";
 import { useFeed } from "../aircraft/FeedContext.tsx";
 import { FeedNotice } from "../aircraft/FeedNotice.tsx";
-import { NearestPlane } from "../aircraft/NearestPlane.tsx";
-import { isAirborne, sortByDistance } from "../aircraft/nearbyPlanes.ts";
-import { PlaneStrip } from "../aircraft/PlaneStrip.tsx";
+import { isAirborne } from "../aircraft/nearbyPlanes.ts";
+import { PlaneCard } from "../aircraft/PlaneCard.tsx";
+import { PlaneList } from "../aircraft/PlaneList.tsx";
 import { useFeedStatus } from "../aircraft/useFeedStatus.ts";
 import { placeNear } from "../view/places.ts";
 import { useView, type View } from "../view/ViewContext.tsx";
@@ -66,10 +67,12 @@ function FeedLine() {
 }
 
 export function WallPanel() {
-  const { view } = useView();
+  const { view, selection, select } = useView();
   const { snapshot } = useFeed();
   const airborne = (snapshot?.aircraft ?? []).filter(isAirborne);
-  const nearby = sortByDistance(airborne, view).slice(1, 9);
+  const pickedHex = selection?.kind === "plane" ? selection.hex : undefined;
+  const togglePick = ({ hex }: Aircraft) =>
+    select(hex === pickedHex ? null : { kind: "plane", hex });
   return (
     <aside
       aria-label="Wall display"
@@ -78,14 +81,10 @@ export function WallPanel() {
       <Clock />
       <Weather view={view} />
       <FeedNotice />
-      <NearestPlane from={view} />
-      <ul className="hidden min-h-0 grow divide-y overflow-hidden border-y md:block">
-        {nearby.map((entry) => (
-          <li key={entry.plane.hex}>
-            <PlaneStrip {...entry} />
-          </li>
-        ))}
-      </ul>
+      <PlaneCard from={view} hex={pickedHex} />
+      <div className="border-t pb-6 md:min-h-40 md:grow md:basis-0 md:overflow-y-auto md:mask-b-from-[calc(100%-3rem)]">
+        <PlaneList planes={airborne} from={view} selectedHex={pickedHex} onSelect={togglePick} />
+      </div>
       <FeedLine />
     </aside>
   );

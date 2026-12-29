@@ -10,11 +10,12 @@ const LONGEST_LIST = 60;
 interface PlaneListProps {
   planes: Aircraft[];
   from: Point;
-  isFiltered: boolean;
+  isFiltered?: boolean;
+  selectedHex?: string | undefined;
   onSelect: (plane: Aircraft) => void;
 }
 
-export function PlaneList({ planes, from, isFiltered, onSelect }: PlaneListProps) {
+export function PlaneList({ planes, from, isFiltered, selectedHex, onSelect }: PlaneListProps) {
   const nearby = flyingFirst(sortByDistance(planes, from));
   const hidden = nearby.length - LONGEST_LIST;
 
@@ -32,7 +33,8 @@ export function PlaneList({ planes, from, isFiltered, onSelect }: PlaneListProps
           <li key={entry.plane.hex}>
             <button
               type="button"
-              className="block w-full hover:bg-raised focus-visible:-outline-offset-2"
+              aria-pressed={entry.plane.hex === selectedHex}
+              className="block w-full hover:bg-raised focus-visible:-outline-offset-2 aria-pressed:bg-raised"
               onClick={() => onSelect(entry.plane)}
             >
               <PlaneStrip {...entry} />

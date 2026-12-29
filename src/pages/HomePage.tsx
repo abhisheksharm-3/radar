@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useFeed } from "../features/aircraft/FeedContext.tsx";
 import { FeedNotice } from "../features/aircraft/FeedNotice.tsx";
-import { NearestPlane } from "../features/aircraft/NearestPlane.tsx";
+import { PlaneCard } from "../features/aircraft/PlaneCard.tsx";
 import { SCOPE_RANGE_NM, Scope } from "../features/scope/Scope.tsx";
 import { PlacePicker } from "../features/view/PlacePicker.tsx";
 import { placeNear } from "../features/view/places.ts";
@@ -21,7 +21,7 @@ export default function HomePage() {
         </h1>
         <PlacePicker />
         <FeedNotice />
-        {snapshot && <NearestPlane from={view} />}
+        {snapshot && <PlaneCard from={view} />}
         <div className="flex flex-wrap gap-2">
           <Link
             to="/tracking"

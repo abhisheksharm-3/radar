@@ -140,6 +140,56 @@
   }
 }
 
+/* A real select, so keyboards and screen readers work, with its menu drawn in radar's style.
+   Outside every layer, so it wins over the control utility. */
+.picker {
+  appearance: none;
+  padding-right: 36px;
+  background: var(--color-panel)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' fill='%233dff7c'%3E%3Cpath d='M0 0h2v2H0zM2 2h2v2H2zM4 4h3v2H4zM7 2h2v2H7zM9 0h2v2H9z'/%3E%3C/svg%3E")
+    no-repeat right 13px center;
+
+  /* Where the browser cannot style the menu, the button still matches and the menu is the system's. */
+  @supports (appearance: base-select) {
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+
+    &::picker-icon {
+      display: none;
+    }
+
+    &::picker(select) {
+      min-width: anchor-size(width);
+      margin-block: 4px;
+      padding: 0;
+      border: 1px solid var(--color-phosphor);
+      border-radius: 0;
+      background: var(--color-panel);
+      color: var(--color-text);
+    }
+
+    & option {
+      min-height: 40px;
+      padding-inline: 12px 24px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    & option::checkmark {
+      content: ">";
+      color: inherit;
+    }
+
+    & option:is(:hover, :focus-visible) {
+      outline: none;
+      background: var(--color-phosphor);
+      color: var(--color-void);
+    }
+  }
+}
+
 /* MapLibre's credits, in radar's colours instead of black on white. */
 .maplibregl-map .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib {
   background: var(--color-panel);
