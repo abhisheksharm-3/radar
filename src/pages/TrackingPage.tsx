@@ -1,161 +1,154 @@
-import { useState, useEffect, useMemo } from "react"
-import { RadarMap } from "@/features/radar/components/RadarMap"
-import { AircraftPanel } from "@/features/aircraft-details/components/AircraftPanel"
-import { FilterPanel } from "@/features/radar/components/FilterPanel"
-import { ScreensaverOverlay } from "@/features/screensaver/ScreensaverOverlay"
-import { useAircraftData } from "@/features/radar/hooks/useAircraftData"
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
+import { useSearchParams } from "react-router";
+import type { Aircraft, Snapshot } from "../../shared/aircraft.ts";
+import { AircraftPanel } from "../features/aircraft/AircraftPanel.tsx";
+import { useFeed } from "../features/aircraft/FeedContext.tsx";
+import { FeedNotice } from "../features/aircraft/FeedNotice.tsx";
+import { countActive, matches, NO_FILTERS } from "../features/aircraft/filters.ts";
+import { PlaneFilters } from "../features/aircraft/PlaneFilters.tsx";
+import { PlaneList } from "../features/aircraft/PlaneList.tsx";
+import { AirportPanel } from "../features/airports/AirportPanel.tsx";
+import { PlacePicker } from "../features/view/PlacePicker.tsx";
+import { useView } from "../features/view/ViewContext.tsx";
+import { WallPanel } from "../features/wall/WallPanel.tsx";
+import { WallSweep } from "../features/wall/WallSweep.tsx";
+import { useNow } from "../lib/hooks.ts";
 
-export function TrackingPage() {
-    const [selectedHex, setSelectedHex] = useState<string | null>(null)
-    const [selectedAirport, setSelectedAirport] = useState<string | null>(null);
-    const [center, setCenter] = useState({ lat: 51.4700, lon: -0.4543 })
-    const [queryCenter, setQueryCenter] = useState({ lat: 51.4700, lon: -0.4543 })
-    const [isScreensaver, setIsScreensaver] = useState(false)
+const RadarMap = lazy(() => import("../features/map/RadarMap.tsx"));
 
-    // Filter State
-    const [filters, setFilters] = useState({
-        minAlt: 0,
-        maxAlt: 60000,
-        minSpeed: 0,
-        squawk: ''
-    });
+interface Contact {
+  plane: Aircraft;
+  heardAt: number;
+}
 
-    // Data Fetching uses decoupled query center to avoid rapid re-fetching during follow mode
-    const { data } = useAircraftData(queryCenter.lat, queryCenter.lon, 50)
+/** The picked plane's newest report, kept after the plane leaves the feed. */
+function useContact(snapshot: Snapshot | undefined, hex: string | undefined): Contact | undefined {
+  const [contact, setContact] = useState<Contact>();
+  const plane = snapshot?.aircraft.find((candidate) => candidate.hex === hex);
+  if (snapshot && plane && contact?.plane !== plane) {
+    setContact({ plane, heardAt: snapshot.fetchedAt });
+  }
+  return contact?.plane.hex === hex ? contact : undefined;
+}
 
-    // PERSISTENCE: Keep track of selected aircraft data to prevent it disappearing on refresh
-    const [persistedSelection, setPersistedSelection] = useState<any>(null);
+export default function TrackingPage() {
+  const { view, goTo, selection, select } = useView();
+  const { snapshot } = useFeed();
+  const [params, setParams] = useSearchParams();
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [isFollowing, setIsFollowing] = useState(true);
+  const [isRainOn, setIsRainOn] = useState(false);
+  const [isDockOpen, setIsDockOpen] = useState(true);
+  const now = useNow();
 
-    useEffect(() => {
-        if (selectedHex && data?.ac) {
-            const found = data.ac.find((a: any) => a.hex === selectedHex);
-            if (found) {
-                setPersistedSelection(found);
-            }
-        } else if (!selectedHex) {
-            setPersistedSelection(null);
-        }
-    }, [data, selectedHex]);
+  const isWall = params.has("wall");
+  const selectedHex = selection?.kind === "plane" ? selection.hex : undefined;
+  const contact = useContact(snapshot, selectedHex);
+  const planes = (snapshot?.aircraft ?? []).filter(
+    (plane) => plane.hex === selectedHex || matches(plane, filters),
+  );
+  const isInFeed = planes.some(({ hex }) => hex === selectedHex);
 
-    // Compute Displayed Aircraft (Persisted + Filtered)
-    const displayedAircraft = useMemo(() => {
-        let list = [...(data?.ac || [])];
+  const pickPlane = (hex: string) => {
+    select({ kind: "plane", hex });
+    setIsFollowing(true);
+    setIsDockOpen(true);
+  };
+  const closePanel = () => select(null);
+  const setWall = (isOn: boolean) => {
+    closePanel();
+    setParams(isOn ? { wall: "" } : {});
+  };
 
-        // 1. Merge persisted aircraft if missing
-        if (selectedHex && persistedSelection) {
-            if (!list.find(a => a.hex === selectedHex)) {
-                list.push(persistedSelection);
-            }
-        }
+  const followContact = useEffectEvent(() => {
+    if (contact && isFollowing && !isWall) goTo(contact.plane);
+  });
+  useEffect(() => {
+    if (contact && isFollowing) followContact();
+  }, [contact, isFollowing]);
 
-        // 2. Apply Filters
-        return list.filter(ac => {
-            // ALWAYS show selected aircraft
-            if (selectedHex && ac.hex.toLowerCase() === selectedHex.toLowerCase()) return true;
+  return (
+    <div
+      className={`grid h-full grid-rows-[minmax(0,1fr)_auto] md:grid-rows-1 ${isWall ? "md:grid-cols-[420px_1fr]" : "md:grid-cols-[360px_1fr]"}`}
+    >
+      <title>{isWall ? "Wall display - Radar" : "Map - Radar"}</title>
+      <h1 className="sr-only">Live map</h1>
 
-            const alt = typeof ac.alt_baro === 'number' ? ac.alt_baro : 0;
-            const speed = ac.gs || 0;
-            const squawk = ac.squawk || '';
-
-            if (alt < filters.minAlt) return false;
-            if (alt > filters.maxAlt) return false;
-            if (speed < filters.minSpeed) return false;
-            if (filters.squawk && !squawk.includes(filters.squawk)) return false;
-
-            return true;
-        });
-
-    }, [data, persistedSelection, selectedHex, filters]);
-
-
-    // Handle Map Moves
-    const handleCenterChange = (newCenter: { lat: number; lon: number }) => {
-        setCenter(newCenter);
-
-        // Only update query center if moved significantly (> ~5km approx 0.05 deg)
-        // This prevents API spam when "following" a plane usually
-        const distLat = Math.abs(newCenter.lat - queryCenter.lat);
-        const distLon = Math.abs(newCenter.lon - queryCenter.lon);
-
-        if (distLat > 0.05 || distLon > 0.05) {
-            setQueryCenter(newCenter);
-        }
-    };
-
-    // Initial Geolocation
-    useEffect(() => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const coords = {
-                        lat: position.coords.latitude,
-                        lon: position.coords.longitude
-                    };
-                    setCenter(coords);
-                    setQueryCenter(coords);
-                },
-                (error) => { console.warn("Geo error", error) }
-            )
-        }
-    }, [])
-
-    // Handlers
-    const handleSelectAircraft = (hex: string | null) => {
-        if (hex && data?.ac) {
-            const found = data.ac.find((a: any) => a.hex === hex);
-            if (found) {
-                setPersistedSelection(found);
-            }
-        }
-        setSelectedHex(hex);
-        if (hex) setSelectedAirport(null); // Mutually exclusive
-    };
-
-    const handleSelectAirport = (icao: string | null) => {
-        setSelectedAirport(icao);
-        if (icao) setSelectedHex(null); // Mutually exclusive
-    };
-
-    return (
-        <div className="flex-1 relative bg-black flex overflow-hidden">
-            <div className="flex-1 relative">
-                <RadarMap
-                    onSelect={handleSelectAircraft}
-                    selectedHex={selectedHex}
-                    onSelectAirport={handleSelectAirport} // Pass handler
-                    aircraft={displayedAircraft}
-                    center={center}
-                    onCenterChange={handleCenterChange}
-                    onToggleScreensaver={() => setIsScreensaver(true)}
-                    isScreensaver={isScreensaver}
-                />
-
-                {/* Filter Panel (Hidden in screensaver) */}
-                {!isScreensaver && (
-                    <FilterPanel filters={filters} onFilterChange={setFilters} />
-                )}
-
-                {isScreensaver && (
-                    <ScreensaverOverlay
-                        aircraft={data?.ac || []}
-                        center={center}
-                        onExit={() => setIsScreensaver(false)}
-                    />
-                )}
+      <div className="relative min-w-0 overflow-hidden md:order-2">
+        <Suspense fallback={<p className="label p-6 text-dim">Loading the map</p>}>
+          <RadarMap
+            planes={planes}
+            isRainOn={isRainOn}
+            onDrag={() => setIsFollowing(false)}
+            onPickPlane={pickPlane}
+          />
+        </Suspense>
+        {isWall ? (
+          <WallSweep onExit={() => setWall(false)} />
+        ) : (
+          <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-end gap-2">
+            <div className="pointer-events-auto flex max-w-full flex-wrap justify-end gap-2">
+              <PlacePicker />
+              <button
+                type="button"
+                className="control"
+                aria-pressed={isRainOn}
+                onClick={() => setIsRainOn(!isRainOn)}
+              >
+                Rain
+              </button>
+              <button type="button" className="control" onClick={() => setWall(true)}>
+                Wall
+              </button>
             </div>
+            <FeedNotice />
+          </div>
+        )}
+      </div>
 
-            {/* Hide Panel in Screensaver Mode */}
-            <div className={isScreensaver ? "hidden" : "block"}>
-                <AircraftPanel
-                    hex={selectedHex}
-                    airportIcao={selectedAirport}
-                    aircraft={displayedAircraft.find((a: any) => a.hex === selectedHex)}
-                    onClose={() => {
-                        setSelectedHex(null);
-                        setSelectedAirport(null);
-                    }}
+      {isWall ? (
+        <WallPanel />
+      ) : (
+        <aside
+          aria-label="Planes"
+          className="flex max-h-[48dvh] min-h-0 flex-col border-t bg-panel md:max-h-none md:border-t-0 md:border-r"
+        >
+          <button
+            type="button"
+            className="label min-h-11 shrink-0 border-b px-4 text-left hover:text-phosphor md:hidden"
+            aria-expanded={isDockOpen}
+            onClick={() => setIsDockOpen(!isDockOpen)}
+          >
+            {isDockOpen ? "Hide panel" : `Show ${planes.length} planes`}
+          </button>
+          <div className={`min-h-0 overflow-y-auto ${isDockOpen ? "" : "max-md:hidden"}`}>
+            {selection?.kind === "airport" && (
+              <AirportPanel airport={selection.airport} onClose={closePanel} />
+            )}
+            {contact && (
+              <AircraftPanel
+                key={contact.plane.hex}
+                plane={contact.plane}
+                lostForMs={isInFeed ? undefined : now - contact.heardAt}
+                isFollowing={isFollowing}
+                onFollow={setIsFollowing}
+                onClose={closePanel}
+              />
+            )}
+            {!contact && selection?.kind !== "airport" && (
+              <>
+                <PlaneFilters filters={filters} onChange={setFilters} />
+                <PlaneList
+                  planes={planes}
+                  from={view}
+                  isFiltered={countActive(filters) > 0}
+                  onSelect={({ hex }) => pickPlane(hex)}
                 />
-            </div>
-        </div>
-    )
+              </>
+            )}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
 }

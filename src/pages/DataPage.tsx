@@ -1,30 +1,64 @@
-import { DataGrid } from "@/features/datagrid/components/DataGrid"
+import { useDeferredValue, useState } from "react";
+import { useNavigate } from "react-router";
+import type { Aircraft } from "../../shared/aircraft.ts";
+import { useFeed } from "../features/aircraft/FeedContext.tsx";
+import { FeedNotice } from "../features/aircraft/FeedNotice.tsx";
+import { sortByDistance } from "../features/aircraft/nearbyPlanes.ts";
+import { PlaneTable } from "../features/aircraft/PlaneTable.tsx";
+import { PlacePicker } from "../features/view/PlacePicker.tsx";
+import { useView } from "../features/view/ViewContext.tsx";
 
-export function DataPage() {
-    return (
-        <div className="h-full bg-background relative overflow-hidden flex flex-col p-6">
-            {/* Background decoration */}
-            <div className="absolute inset-0 pointer-events-none opacity-10 bg-[radial-gradient(#00ff00_1px,transparent_1px)] [background-size:20px_20px]" />
+function isFound({ callsign, registration, hex, type }: Aircraft, search: string): boolean {
+  const term = search.trim().toLowerCase();
+  return [callsign, registration, hex, type].some((text) => text?.toLowerCase().includes(term));
+}
 
-            <div className="flex-1 border border-primary/30 bg-black/40 backdrop-blur-sm relative flex flex-col overflow-hidden shadow-[0_0_30px_rgba(0,255,65,0.05)]">
-                {/* Header */}
-                <div className="bg-primary/5 border-b border-primary/20 p-4 flex justify-between items-center">
-                    <div className="flex items-center gap-4">
-                        <div className="h-3 w-3 bg-primary animate-pulse" />
-                        <h1 className="text-xl font-display font-bold text-primary tracking-widest uppercase">
-                            SYSTEM DATABASE
-                        </h1>
-                    </div>
-                    <div className="text-[10px] font-mono text-primary/60 tracking-[0.2em]">
-                        ACCESS LEVEL: GRANTED // MODE: READ-ONLY
-                    </div>
-                </div>
+export default function DataPage() {
+  const { view, goTo, select } = useView();
+  const { snapshot, area } = useFeed();
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const navigate = useNavigate();
 
-                {/* Grid Container */}
-                <div className="flex-1 relative overflow-hidden p-0">
-                    <DataGrid />
-                </div>
-            </div>
+  const all = snapshot?.aircraft ?? [];
+  const found = all.filter((plane) => isFound(plane, deferredSearch));
+
+  const openOnMap = (plane: Aircraft) => {
+    select({ kind: "plane", hex: plane.hex });
+    goTo(plane);
+    navigate("/tracking");
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <title>Data - Radar</title>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b p-4">
+        <h1 className="font-display text-title text-bright">
+          {found.length} planes within {area.radius} nm
+        </h1>
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
+          <PlacePicker />
+          <input
+            type="search"
+            aria-label="Search planes"
+            placeholder="Callsign or registration"
+            className="h-10 w-64 max-w-full border border-edge bg-void px-3 text-bright placeholder:text-dim"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
         </div>
-    )
+      </div>
+      <div className="min-h-0 grow overflow-auto">
+        <div className="has-[p]:m-4">
+          <FeedNotice />
+        </div>
+        {all.length > 0 && found.length === 0 && (
+          <p className="p-4">No plane here matches "{deferredSearch}".</p>
+        )}
+        {found.length > 0 && (
+          <PlaneTable planes={sortByDistance(found, view)} onSelect={openOnMap} />
+        )}
+      </div>
+    </div>
+  );
 }
