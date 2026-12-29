@@ -1,148 +1,156 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Departure Mono";
+  src: url("@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
 @theme {
-  --color-background: #020408;
-  --color-foreground: #e0f0ff;
+  --color-*: initial;
+  --color-void: #040806;
+  --color-panel: #08110c;
+  --color-raised: #0e1d14;
+  --color-line: #1b3a27;
+  --color-edge: #3f7a55;
+  --color-dim: #6fae85;
+  --color-text: #b4ecc5;
+  --color-phosphor: #3dff7c;
+  --color-bright: #effff4;
+  --color-low: #5ce1e6;
+  --color-amber: #ffb95e;
+  --color-alarm: #ff7a6b;
 
-  --color-card: #050a10;
-  --color-card-foreground: #e0f0ff;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-display: "Departure Mono", ui-monospace, monospace;
 
-  --color-popover: #050a10;
-  --color-popover-foreground: #e0f0ff;
+  --text-label: 11px;
+  --text-label--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 22px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-heading: 33px;
+  --text-heading--line-height: 38px;
+  --text-display: 44px;
+  --text-display--line-height: 48px;
+  --text-hero: 88px;
+  --text-hero--line-height: 84px;
 
-  --color-primary: #00ff41;
-  --color-primary-foreground: #000000;
+  --animate-sweep: sweep 6s linear infinite;
 
-  --color-secondary: #008f11;
-  --color-secondary-foreground: #ffffff;
-
-  --color-muted: #0d1a26;
-  --color-muted-foreground: #5c7c8a;
-
-  --color-accent: #0f2636;
-  --color-accent-foreground: #00f0ff;
-
-  --color-destructive: #ff3333;
-  --color-destructive-foreground: #ffffff;
-
-  --color-border: #1a3340;
-  --color-input: #0d1a26;
-  --color-ring: #00ff41;
-
-  --color-radar-green: #00ff41;
-  --color-radar-amber: #ffb000;
-  --color-radar-red: #ff3333;
-  --color-radar-blue: #00f0ff;
-  --color-radar-bg: #020408;
-  --color-radar-panel: #050a10;
-
-  --radius-sm: 0rem;
-  --radius-md: 0rem;
-  --radius-lg: 0rem;
-
-  --font-mono: "JetBrains Mono", monospace;
-  --font-sans: "Share Tech Mono", monospace;
-  /* Default to tech font */
-  --font-display: "Orbitron", sans-serif;
-  /* For big headers */
-
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
-
-  @keyframes accordion-down {
-    from {
-      height: 0
-    }
-
+  @keyframes sweep {
     to {
-      height: var(--radix-accordion-content-height)
-    }
-  }
-
-  @keyframes accordion-up {
-    from {
-      height: var(--radix-accordion-content-height)
-    }
-
-    to {
-      height: 0
+      transform: rotate(360deg);
     }
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    border-color: var(--color-line);
+  }
+
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-edge) transparent;
   }
 
   body {
-    @apply bg-background text-foreground font-mono antialiased;
-    background-image:
-      radial-gradient(circle at 50% 50%, #03111a 0%, #020408 100%);
-  }
-
-  /* Scanline effect */
-  body::after {
-    content: "";
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%,
-        rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-    background-size: 100% 2px, 3px 100%;
-    pointer-events: none;
-    z-index: 9999;
-    opacity: 0.15;
-  }
-
-  /* Leaflet Popup Overrides */
-  .leaflet-popup-content-wrapper,
-  .leaflet-popup-tip {
-    background: transparent !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    border: none !important;
-  }
-
-  /* Hide the default white tip triangle */
-  .leaflet-popup-tip-container {
-    display: none !important;
-  }
-
-  .leaflet-popup-content {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
-  }
-
-  /* Remove the close button X provided by leaflet since we might want our own or just style it */
-  .leaflet-popup-close-button {
-    color: var(--color-primary) !important;
+    background: var(--color-void);
+    color: var(--color-text);
     font-family: var(--font-mono);
-    font-size: 16px !important;
-    top: 4px !important;
-    padding: 4px !important;
+    font-size: 14px;
+    line-height: 22px;
   }
 
-  .leaflet-popup-close-button:hover {
-    color: var(--color-destructive) !important;
+  ::selection {
+    background: var(--color-phosphor);
+    color: var(--color-void);
   }
 
-  body[data-screensaver="true"] nav {
-    display: none !important;
+  :focus-visible {
+    outline: 2px solid var(--color-bright);
+    outline-offset: 2px;
+  }
+
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  input[type="range"] {
+    accent-color: var(--color-phosphor);
   }
 }
 
-@layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+/* Outside every layer, so it wins over the animation utilities. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none;
+    transition: none;
+  }
+}
+
+@utility label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@utility control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-edge);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 11px;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &:hover {
+    border-color: var(--color-phosphor);
+    color: var(--color-phosphor);
   }
 
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  &[aria-pressed="true"] {
+    background: var(--color-phosphor);
+    border-color: var(--color-phosphor);
+    color: var(--color-void);
+  }
+}
+
+/* MapLibre's credits, in radar's colours instead of black on white. */
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib {
+  background: var(--color-panel);
+  color: var(--color-dim);
+  font: 11px / 18px var(--font-mono);
+
+  & a {
+    color: var(--color-text);
+  }
+
+  & .maplibregl-ctrl-attrib-button {
+    background-color: var(--color-dim);
   }
 }
