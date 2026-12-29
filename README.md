@@ -19,7 +19,7 @@ I saw a Reddit post by someone who had bought a spare LCD display and built a pl
 
 - rounds every position to a grid, so people looking at the same city share one request
 - reuses each reply for 15 seconds
-- queues requests so the limit holds
+- spaces requests out to stay under the limit, though a second copy of the function would not know about the first
 - moves to the second feed when the first fails, and says so on screen
 - never hides old data: replies carry the time they were fetched, and the page shows it
 
