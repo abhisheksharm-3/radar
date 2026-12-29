@@ -1,94 +1,71 @@
-# Radar - Advanced Flight Tracking Interface
+# Radar
 
-A modern, high-performance web application for visualizing real-time air traffic data with a cinematic, data-rich interface.
+Live planes on a green terminal radar. My own small Flightradar24: [ra-dar.vercel.app](https://ra-dar.vercel.app)
 
-![Radar Interface](/public/docs/image.png)
+![The radar scope over London, with the nearest plane and its route](docs/radar.png)
 
-## 🚀 Overview
+## Why it exists
 
-**Radar** is a real-time aircraft tracking system built with React and modern web technologies. It provides a highly interactive map interface that visualizes aircraft positions, altitude, speed, and other telemetry data. Designed with a "sci-fi" / "military" aesthetic, it features a glassmorphic UI, real-time updates, and a dedicated screensaver mode.
+I saw a Reddit post by someone who had bought a spare LCD display and built a plane tracker for it. I wanted that cool thing too, and I kind of love planes. So I made my own.
 
-## ✨ Features
+- **Scope**, the home page: planes within 60 nautical miles, and where the nearest one is going.
+- **Map**: every plane in view, with its route, photo and flight data. Airports show runways and radio frequencies. Rain radar is one button away.
+- **Data**: the same planes as a table you can sort and search.
+- **Wall display**, at [/tracking?wall](https://ra-dar.vercel.app/tracking?wall): clock, weather and local traffic, for a spare screen. It keeps the screen awake.
 
--   **Real-Time Tracking**: Visualize aircraft moving in real-time on a dark-mode map.
--   **Detailed Aircraft Info**: Click on any aircraft to view detailed telemetry including flight number, altitude, ground speed, vertical rate, and squawk codes.
--   **Trace History**: View the flight path trace for selected aircraft.
--   **Cinematic Screensaver**: A dedicated hands-off mode that cycles through local air traffic, displaying a network monitor and ATC list, perfect for ambient displays.
--   **Weather Overlay**: Optional toggle for weather/cloud layers (requires API key).
--   **Dynamic Filtering**: Filter aircraft by altitude, speed, and squawk codes.
--   **Airport Data**: View and interact with airports on the map.
--   **Responsive Design**: distinct "mobile" and "desktop" experiences, optimizing the UI for different screen sizes.
+## The interesting part
 
-## 🛠️ Tech Stack
+[`server/feed.ts`](server/feed.ts). The free flight feeds allow one request a second, or 500 a day, for everyone who opens this site together. So the browser never calls them. One function does, and it:
 
--   **Frontend Framework**: [React 19](https://react.dev/)
--   **Build Tool**: [Vite](https://vitejs.dev/)
--   **Language**: [TypeScript](https://www.typescriptlang.org/)
--   **State Management & Data Fetching**: [TanStack Query (React Query)](https://tanstack.com/query/latest)
--   **Maps**: [Leaflet](https://leafletjs.com/) & [React Leaflet](https://react-leaflet.js.org/)
--   **Styling**: [Tailwind CSS](https://tailwindcss.com/)
--   **Icons**: [Lucide React](https://lucide.dev/)
--   **Routing**: [React Router](https://reactrouter.com/)
+- rounds every position to a grid, so people looking at the same city share one request
+- reuses each reply for 15 seconds
+- spaces requests out to stay under the limit, though a second copy of the function would not know about the first
+- moves to the second feed when the first fails, and says so on screen
+- never hides old data: replies carry the time they were fetched, and the page shows it
 
-## 🏁 Getting Started
+## What doesn't work
 
-### Prerequisites
+- **Free feeds can change.** The first one began asking for a key and the map went empty. The two used now, or any other source below, could do the same.
+- Empty sky can mean no receivers. Coverage comes from volunteers, and it is thinner over India than over Europe or the US.
+- Routes are the usual ones for a callsign. A route that doesn't fit the plane's position is hidden, but a wrong one can still slip through.
+- Planes move on screen between updates by guessing from their last speed and direction.
+- The path behind a plane starts when you open the page. There is no flight history.
+- The map needs WebGL 2 and downloads about 520 KB of code. The other pages stay under 110 KB.
+- Rain radar is blurry when zoomed in, because the free images stop at zoom 7.
 
--   Node.js (v18 or higher)
--   npm, yarn, pnpm, or bun
+## Run it
 
-### Installation
-
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/abhisheksharm-3/radar.git
-    cd radar
-    ```
-
-2.  **Install dependencies**
-    ```bash
-    npm install
-    # or
-    bun install
-    ```
-
-3.  **Environment Setup**
-    Create a `.env` file in the root directory (copy from `.env.example` if available) and add your API keys:
-    ```env
-    VITE_OPENWEATHER_API_KEY=your_openweathermap_api_key
-    VITE_AIRPORTDB_API_KEY=your_airportdb_api_key
-    ```
-
-### Running the Application
-
-Start the development server:
+Needs Node 24. There are no keys to set up.
 
 ```bash
+npm install
 npm run dev
-# or
-bun dev
 ```
 
-The application will be available at `http://localhost:5173`.
+`npm run typecheck`, `npm run check`, `npm test` and `npm run build` are what CI runs. `npm run airports` downloads fresh airport data.
 
-### Building for Production
+## Sources
 
-To build the application for deployment:
+| Data | Source | Terms |
+|---|---|---|
+| Live positions | [adsb.fi](https://adsb.fi/) | Personal, non-commercial use, with credit |
+| Live positions, backup | [adsb.lol](https://adsb.lol/) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Aircraft and routes | [adsbdb](https://www.adsbdb.com/) | Routes are the work of David Taylor, Edinburgh and Jim Mason, Glasgow, and may not be copied into other databases |
+| Aircraft photos | [airport-data.com](https://airport-data.com/) | Linked from adsbdb |
+| Airports, runways, radio | [OurAirports](https://ourairports.com/data/) | Public domain |
+| Weather | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0, non-commercial use |
+| Rain radar | [RainViewer](https://www.rainviewer.com/) | Personal use, with credit |
+| Map | [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/), [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL for the map data |
 
-```bash
-npm run build
-```
+Fonts: [Departure Mono](https://departuremono.com/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/), both under the SIL Open Font License.
 
-This will generate the compiled assets in the `dist` directory.
+## History
 
-## 📁 Project Structure
+| Date | What changed |
+|---|---|
+| 28 Jan 2026 | First version: map, data table, screensaver and airports |
+| 30 Dec 2026 | Rebuilt: new feeds with a backup, new map, new design, real numbers instead of made-up ones, tests and CI |
 
--   `src/features/radar`: Core radar functionality (Map, Aircraft markers, Filtering).
--   `src/features/aircraft-details`: Components for displaying detailed aircraft info.
--   `src/features/screensaver`: Screensaver mode components.
--   `src/lib`: Utility functions and API clients.
--   `src/components/ui`: Reusable UI components.
+## Parked
 
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+I built this in January 2026, in one commit, because I wanted my own flight radar. Later that year its flight feed and its map both began asking for keys, and the site went empty. In December I rebuilt it on sources that need no key and redrew the screens. It does what I wanted it to do, so it stops here. It works as of 30 December 2026, for as long as the free feeds last.

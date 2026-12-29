@@ -1,22 +1,43 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom"
-import { AppShell } from "@/components/layout/AppShell"
-import { HomePage } from "@/pages/HomePage"
-import { TrackingPage } from "@/pages/TrackingPage"
-import { DataPage } from "@/pages/DataPage"
-import { AboutPage } from "@/pages/AboutPage"
+/** Routes. Each page is a separate download. */
+import { lazy } from "react";
+import { BrowserRouter, Link, Route, Routes } from "react-router";
+import { Shell } from "./components/Shell.tsx";
+import { FeedProvider } from "./features/aircraft/FeedContext.tsx";
+import { ViewProvider } from "./features/view/ViewContext.tsx";
 
-export default function App() {
+const HomePage = lazy(() => import("./pages/HomePage.tsx"));
+const TrackingPage = lazy(() => import("./pages/TrackingPage.tsx"));
+const DataPage = lazy(() => import("./pages/DataPage.tsx"));
+const AboutPage = lazy(() => import("./pages/AboutPage.tsx"));
+
+function NotFound() {
+  return (
+    <div className="space-y-4 p-6">
+      <title>Not found - Radar</title>
+      <h1 className="font-display text-title text-bright">Nothing at this address</h1>
+      <Link to="/" className="control">
+        Go to the scope
+      </Link>
+    </div>
+  );
+}
+
+export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/tracking" element={<TrackingPage />} />
-          <Route path="/data" element={<DataPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="*" element={<div className="p-20 text-center text-red-500 font-mono text-xl">404 - SECTOR NOT FOUND</div>} />
-        </Route>
-      </Routes>
+      <ViewProvider>
+        <FeedProvider>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route index element={<HomePage />} />
+              <Route path="tracking" element={<TrackingPage />} />
+              <Route path="data" element={<DataPage />} />
+              <Route path="about" element={<AboutPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </FeedProvider>
+      </ViewProvider>
     </BrowserRouter>
-  )
+  );
 }

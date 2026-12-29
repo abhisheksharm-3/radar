@@ -1,0 +1,15 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: biome
+      glob: "*.{ts,tsx,css,json}"
+      run: npx biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+    - name: types
+      glob: "*.{ts,tsx}"
+      run: npm run typecheck
+
+pre-push:
+  jobs:
+    - name: test
+      run: npm test

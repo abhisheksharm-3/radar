@@ -1,58 +1,105 @@
-export function AboutPage() {
-    return (
-        <div className="flex-1 flex flex-col items-center justify-center p-10 max-w-3xl mx-auto w-full">
-            <div className="w-full bg-black/40 border border-primary/30 p-8 shadow-[0_0_30px_rgba(0,255,65,0.1)] relative overflow-hidden backdrop-blur-sm">
+import type { ReactNode } from "react";
 
-                {/* Decorative Header */}
-                <div className="absolute top-0 left-0 w-full h-[2px] bg-primary/50" />
-                <div className="absolute top-4 right-4 text-[9px] font-mono text-destructive border border-destructive px-1 uppercase tracking-widest animate-pulse">
-                    Classified // Eyes Only
-                </div>
+const SOURCES = [
+  {
+    name: "adsb.fi",
+    href: "https://adsb.fi/",
+    use: "Live positions, from volunteers' receivers",
+  },
+  {
+    name: "adsb.lol",
+    href: "https://adsb.lol/",
+    use: "Live positions when adsb.fi is down, under the ODbL licence",
+  },
+  {
+    name: "adsbdb",
+    href: "https://www.adsbdb.com/",
+    use: "Aircraft records and routes. Route data by David Taylor and Jim Mason",
+  },
+  { name: "airport-data.com", href: "https://airport-data.com/", use: "Aircraft photos" },
+  { name: "OurAirports", href: "https://ourairports.com/", use: "Airports, runways and radio" },
+  { name: "Open-Meteo", href: "https://open-meteo.com/", use: "Weather, under CC BY 4.0" },
+  { name: "RainViewer", href: "https://www.rainviewer.com/", use: "Rain radar" },
+  { name: "OpenFreeMap", href: "https://openfreemap.org/", use: "Map tiles" },
+  { name: "OpenMapTiles", href: "https://openmaptiles.org/", use: "Map data format" },
+  {
+    name: "OpenStreetMap",
+    href: "https://www.openstreetmap.org/copyright",
+    use: "Map data, by its contributors",
+  },
+];
 
-                <h1 className="text-4xl font-display font-bold text-white mb-8 tracking-widest uppercase border-b border-primary/20 pb-4">
-                    Mission Briefing
-                </h1>
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3 border-t pt-6">
+      <h2 className="font-display text-title text-phosphor">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
-                <div className="space-y-6 text-sm font-sans text-primary/80 leading-relaxed">
-                    <div className="grid grid-cols-[100px_1fr] gap-4 border-b border-primary/10 pb-4">
-                        <span className="text-primary/40 uppercase tracking-widest text-[10px] pt-1">Objective</span>
-                        <p>
-                            RADAR is a high-fidelity aerial surveillance interface designed to interpret and visualize ADS-B telemetry data in real-time. The system provides granular tracking of airborne assets with military-grade precision.
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-[100px_1fr] gap-4 border-b border-primary/10 pb-4">
-                        <span className="text-primary/40 uppercase tracking-widest text-[10px] pt-1">Developer</span>
-                        <div>
-                            <p>ABHISHEK SHARMA</p>
-                            <a href="https://abhisheksan.com" target="_blank" rel="noreferrer" className="text-xs text-primary underline underline-offset-4 hover:text-white transition-colors">
-                                ACCESS PERSONNEL FILE
-                            </a>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-[100px_1fr] gap-4 border-b border-primary/10 pb-4">
-                        <span className="text-primary/40 uppercase tracking-widest text-[10px] pt-1">Intel Source</span>
-                        <p>
-                            Primary telemetry feed intercepted from <span className="text-white font-bold">AIRPLANES.LIVE</span> API nodes.
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-[100px_1fr] gap-4">
-                        <span className="text-primary/40 uppercase tracking-widest text-[10px] pt-1">Sys. Ver</span>
-                        <p className="font-mono text-xs">
-                            RADAR-OS // BUILD 2.0.0 // CODENAME: INTERCEPT
-                        </p>
-                    </div>
-                </div>
-
-                {/* Decorative Footer */}
-                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-primary/50" />
-            </div>
-
-            <div className="mt-8 font-mono text-[9px] text-muted-foreground uppercase tracking-[0.5em] opacity-50">
-                End of Transmission
-            </div>
-        </div>
-    )
+export default function AboutPage() {
+  return (
+    <article className="mx-auto max-w-2xl space-y-8 p-4 py-10 sm:p-8">
+      <title>About - Radar</title>
+      <h1 className="font-display text-heading text-bright sm:text-display">
+        A personal flight radar
+      </h1>
+      <p>
+        Planes broadcast who they are and where they are. Volunteers pick those broadcasts up with
+        small receivers and share them. Radar draws what they hear.
+      </p>
+      <Block title="How to read it">
+        <p>
+          <span className="text-phosphor">Green</span> planes are above 10,000 ft,{" "}
+          <span className="text-low">blue</span> ones are below it, and{" "}
+          <span className="text-alarm">red</span> ones report an emergency. The dashed circle is the
+          edge of the area radar asked about.
+        </p>
+        <p>
+          Positions arrive about every 15 seconds. In between, planes are moved along their last
+          known track, for up to a minute.
+        </p>
+      </Block>
+      <Block title="What it cannot show">
+        <p>
+          Places without receivers look empty even when planes are there. Routes are the usual ones
+          for a callsign, so they can be wrong today. Do not use any of this to fly.
+        </p>
+      </Block>
+      <Block title="Sources">
+        <ul className="divide-y border-y">
+          {SOURCES.map(({ name, href, use }) => (
+            <li key={name} className="flex flex-wrap justify-between gap-x-6 py-2">
+              <a
+                className="text-bright underline decoration-edge underline-offset-4 hover:text-phosphor"
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {name}
+              </a>
+              <span className="text-dim">{use}</span>
+            </li>
+          ))}
+        </ul>
+      </Block>
+      <p className="border-t pt-6">
+        Made by{" "}
+        <a className="underline" href="https://abhisheksan.com" target="_blank" rel="noreferrer">
+          Abhishek Sharma
+        </a>
+        . The code is on{" "}
+        <a
+          className="underline"
+          href="https://github.com/abhisheksharm-3/radar"
+          target="_blank"
+          rel="noreferrer"
+        >
+          GitHub
+        </a>
+        .
+      </p>
+    </article>
+  );
 }

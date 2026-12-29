@@ -1,0 +1,1 @@
+{"CA-1249":{"town":"Qikiqtaaluk Region","country":"CA","elevationFt":15},"CYLT":{"town":"Alert","country":"CA","elevationFt":100,"link":"https://en.wikipedia.org/wiki/Alert_Airport","runways":[{"name":"05T/23T","lengthFt":5500,"surface":"GVL"}],"radio":[{"name":"OPS","mhz":"568"}],"beacons":[{"name":"LT","type":"NDB","khz":"305"},{"name":"ULT","type":"TACAN","khz":"110700"}]}}
